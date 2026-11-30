@@ -1,0 +1,648 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zuji Studio — 薄荷绿与棕色交互体验</title>
+    <style>
+        /* ===== 全局与重置 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-base: #e2ece1;
+            --mint-mid: #bfc8b7;
+            --brown-dark: #63524a;
+            --brown-light: #735b51;
+            --shadow-soft: 0 12px 32px rgba(99, 82, 74, 0.08);
+            --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--brown-dark);
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            /* 鼠标跟随光晕容器 */
+            cursor: none;
+        }
+
+        /* ===== 自定义鼠标指针（光晕） ===== */
+        .cursor-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(191, 200, 183, 0.45) 0%, rgba(191, 200, 183, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s ease;
+            mix-blend-mode: multiply;
+        }
+
+        /* 恢复默认指针，但保留光晕 */
+        body, a, button, .card {
+            cursor: auto;
+        }
+
+        /* ===== 加载进度条 ===== */
+        .loading-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--brown-dark);
+            width: 0%;
+            z-index: 100;
+            transition: width 0.4s var(--ease-out);
+        }
+
+        /* ===== 通用容器 ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== 顶部导航 ===== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 24px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            background: rgba(226, 236, 225, 0.8);
+            backdrop-filter: blur(12px);
+            transition: padding 0.3s var(--ease-out);
+        }
+
+        nav.scrolled {
+            padding: 16px 40px;
+            box-shadow: 0 1px 0 rgba(99, 82, 74, 0.08);
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--brown-dark);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--brown-dark);
+            font-size: 0.85rem;
+            font-weight: 400;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            position: relative;
+            padding-bottom: 4px;
+        }
+
+        /* 导航下划线动画 */
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: var(--brown-light);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.3s var(--ease-out);
+        }
+
+        .nav-links a:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        /* ===== Hero 区域 ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-top: 120px;
+            padding-bottom: 80px;
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 80px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .hero-meta {
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--brown-light);
+            line-height: 1.8;
+        }
+
+        .hero-meta span {
+            display: block;
+        }
+
+        .hero-title {
+            font-size: clamp(2.8rem, 7vw, 6rem);
+            font-weight: 300;
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+            max-width: 900px;
+            color: var(--brown-dark);
+        }
+
+        .hero-title em {
+            font-style: normal;
+            font-weight: 600;
+            color: var(--brown-light);
+        }
+
+        .hero-sub {
+            margin-top: 40px;
+            font-size: 1.1rem;
+            max-width: 480px;
+            color: var(--brown-light);
+            line-height: 1.7;
+        }
+
+        .hero-cta {
+            display: inline-block;
+            margin-top: 48px;
+            padding: 16px 40px;
+            background: var(--mint-mid);
+            color: var(--brown-dark);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            border-radius: 100px;
+            transition: all 0.4s var(--ease-out);
+            border: 1px solid transparent;
+        }
+
+        .hero-cta:hover {
+            background: var(--brown-dark);
+            color: var(--bg-base);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-soft);
+        }
+
+        /* ===== 滚动淡入动画 ===== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===== 网格卡片区域 ===== */
+        .grid-section {
+            padding: 120px 0;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 60px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .section-header h2 {
+            font-size: 1.4rem;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+        }
+
+        .section-header span {
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--brown-light);
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(191, 200, 183, 0.6);
+            border-radius: 20px;
+            padding: 40px 32px;
+            transition: all 0.5s var(--ease-out);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* 卡片悬停效果 */
+        .card:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.7);
+            border-color: var(--mint-mid);
+            box-shadow: var(--shadow-soft);
+        }
+
+        /* 卡片点击波纹 */
+        .card .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(191, 200, 183, 0.5);
+            transform: scale(0);
+            animation: ripple-anim 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple-anim {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .card-number {
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            color: var(--brown-light);
+            margin-bottom: 24px;
+            display: block;
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            letter-spacing: -0.01em;
+        }
+
+        .card p {
+            font-size: 0.95rem;
+            color: var(--brown-light);
+            line-height: 1.7;
+        }
+
+        /* ===== 可点击交互演示区 ===== */
+        .interactive-demo {
+            padding: 120px 0;
+            text-align: center;
+        }
+
+        .interactive-demo h2 {
+            font-size: clamp(2rem, 4vw, 3.2rem);
+            font-weight: 300;
+            letter-spacing: -0.03em;
+            margin-bottom: 24px;
+        }
+
+        .interactive-demo p {
+            color: var(--brown-light);
+            max-width: 520px;
+            margin: 0 auto 48px;
+        }
+
+        .click-area {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .click-btn {
+            padding: 20px 48px;
+            background: var(--mint-mid);
+            color: var(--brown-dark);
+            border: none;
+            border-radius: 100px;
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            transition: all 0.4s var(--ease-out);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .click-btn:hover {
+            background: var(--brown-dark);
+            color: var(--bg-base);
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .click-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .click-counter {
+            font-size: 0.9rem;
+            color: var(--brown-light);
+        }
+
+        .click-counter strong {
+            font-size: 1.2rem;
+            color: var(--brown-dark);
+        }
+
+        /* ===== 页脚 ===== */
+        footer {
+            padding: 80px 0 40px;
+            border-top: 1px solid rgba(191, 200, 183, 0.5);
+        }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        .footer-inner p {
+            font-size: 0.8rem;
+            color: var(--brown-light);
+            letter-spacing: 0.04em;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .footer-links a {
+            color: var(--brown-light);
+            text-decoration: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.04em;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--brown-dark);
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 24px;
+            }
+
+            nav {
+                padding: 20px 24px;
+            }
+
+            .nav-links {
+                gap: 20px;
+            }
+
+            .nav-links a {
+                font-size: 0.75rem;
+            }
+
+            .hero {
+                padding-top: 100px;
+            }
+
+            .hero-top {
+                margin-bottom: 40px;
+            }
+
+            .hero-title {
+                font-size: clamp(2.2rem, 10vw, 3.5rem);
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-inner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 鼠标光晕 -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- 加载进度条 -->
+    <div class="loading-bar" id="loadingBar"></div>
+
+    <!-- 导航 -->
+    <nav id="navbar">
+        <a href="#" class="logo">ZUJI STUDIO</a>
+        <div class="nav-links">
+            <a href="#work">Work</a>
+            <a href="#approach">Approach</a>
+            <a href="#contact">Contact</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero container">
+        <div class="hero-top reveal">
+            <div class="hero-meta">
+                <span>独立设计工作室</span>
+                <span>基于华盛顿特区</span>
+            </div>
+            <div class="hero-meta">
+                <span>v2.0 — REV.A</span>
+                <span>目的性体验 · 美学系统</span>
+            </div>
+        </div>
+
+        <h1 class="hero-title reveal">
+            设计不只是<em>能用</em>，<br>
+            更要让人感到<em>鲜活</em>。
+        </h1>
+
+        <p class="hero-sub reveal">
+            当系统中的每一个元素都精准就位，结果就不仅是功能性的——它唤起信心。这是一种信号：这个品牌所做的一切，都带着意图。
+        </p>
+
+        <a href="#work" class="hero-cta reveal">探索我们的方法 [+]</a>
+    </section>
+
+    <!-- 网格卡片 -->
+    <section class="grid-section container" id="work">
+        <div class="section-header reveal">
+            <h2>精选作品</h2>
+            <span>Selected Work</span>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card reveal">
+                <span class="card-number">01</span>
+                <h3>品牌系统</h3>
+                <p>从标识到声音，构建一套完整、可扩展的品牌语言，让每一次出现都保持一致而有力。</p>
+            </div>
+            <div class="card reveal">
+                <span class="card-number">02</span>
+                <h3>数字体验</h3>
+                <p>网站、产品界面与交互原型。我们关注每一个像素的落点，以及每一次滚动的节奏。</p>
+            </div>
+            <div class="card reveal">
+                <span class="card-number">03</span>
+                <h3>艺术指导</h3>
+                <p>摄影、动效与视觉叙事。为品牌注入情绪与温度，让内容不只是被看见，更被记住。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 交互演示区 -->
+    <section class="interactive-demo container" id="approach">
+        <h2 class="reveal">点击试试</h2>
+        <p class="reveal">这是一个可交互的演示。每一次点击，都是一次微小的反馈。</p>
+
+        <div class="click-area reveal">
+            <button class="click-btn" id="clickBtn">点击我</button>
+            <div class="click-counter">
+                已点击 <strong id="clickCount">0</strong> 次
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="container" id="contact">
+        <div class="footer-inner">
+            <p>&copy; 2026 ZUJI STUDIO. 保留所有权利。</p>
+            <div class="footer-links">
+                <a href="#">Instagram</a>
+                <a href="#">Twitter</a>
+                <a href="#">hello@zujistudio.com</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ===== 鼠标光晕跟随 =====
+        const glow = document.getElementById('cursorGlow');
+        document.addEventListener('mousemove', (e) => {
+            glow.style.left = e.clientX + 'px';
+            glow.style.top = e.clientY + 'px';
+        });
+
+        // 触摸设备隐藏光晕
+        if ('ontouchstart' in window) {
+            glow.style.display = 'none';
+        }
+
+        // ===== 加载进度条 =====
+        const loadingBar = document.getElementById('loadingBar');
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            loadingBar.style.width = progress + '%';
+        });
+
+        // ===== 导航滚动收缩 =====
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // ===== 滚动淡入（Intersection Observer） =====
+        const revealElements = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        revealElements.forEach(el => observer.observe(el));
+
+        // ===== 卡片点击波纹 =====
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                const rect = this.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                ripple.style.width = ripple.style.height = '100px';
+
+                this.appendChild(ripple);
+
+                setTimeout(() => ripple.remove(), 600);
+            });
+        });
+
+        // ===== 点击计数器 =====
+        let count = 0;
+        const clickBtn = document.getElementById('clickBtn');
+        const clickCount = document.getElementById('clickCount');
+
+        clickBtn.addEventListener('click', () => {
+            count++;
+            clickCount.textContent = count;
+
+            // 按钮短暂反馈
+            clickBtn.style.transform = 'scale(0.96)';
+            setTimeout(() => {
+                clickBtn.style.transform = '';
+            }, 150);
+
+            // 达到里程碑时的小提示
+            if (count === 5) {
+                clickBtn.textContent = '继续！';
+            } else if (count === 10) {
+                clickBtn.textContent = '你点得很起劲！';
+            } else if (count === 20) {
+                clickBtn.textContent = '停不下来？';
+            }
+        });
+    </script>
+</body>
+</html>
